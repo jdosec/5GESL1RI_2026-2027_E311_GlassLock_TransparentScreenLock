@@ -95,20 +95,6 @@ PATH=/nonexistent "$python_bin" gel_all.py
 printf 'Code de sortie : %s\n' "$?"
 ```
 
-### Tableau des résultats réels
-
-Ne remplir les cases qu'après avoir observé le résultat sur le bureau testé.
-
-| Essai | Version C | Version Python | Preuve ou remarque |
-| --- | --- | --- | --- |
-| Ctrl + L puis authentification exigée | À tester | À tester | |
-| SIGTERM sans frappe puis verrouillage visible | À tester | À tester | |
-| SIGINT sans frappe puis verrouillage visible | À tester | À tester | |
-| SIGHUP sans frappe puis verrouillage visible | À tester | À tester | |
-| Échec des commandes signalé avec le code 1 | À tester | À tester | |
-
-Noter la distribution, le bureau, le type de session et la date. Conserver une capture du terminal et, pour le verrouillage réel, une courte vidéo ou une photo de l'écran.
-
 ## Essais complémentaires et limites
 
 Ces essais reprennent les autres risques étudiés dans le projet. Ils complètent les trois vérifications essentielles.
