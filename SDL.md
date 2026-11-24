@@ -22,7 +22,7 @@ GlassLock ne remplace pas le verrouilleur Linux : celui-ci affiche l'écran de v
 
 ## 2 Comment fonctionne la protection
 
-```mermaid
+```mermaid 
 flowchart TD
     A["Clavier et souris capturés par GlassLock"] --> B["Ctrl + L ou demande d'arrêt normal"]
     B --> C["Libération du clavier et de la souris"]
