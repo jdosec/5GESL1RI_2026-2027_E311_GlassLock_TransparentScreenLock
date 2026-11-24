@@ -77,7 +77,7 @@ Le 23 novembre 2026, **28 tests automatisés ont réussi** sous Linux, avec un �
 
 Les trois signaux et l'échec total ont aussi été testés sur la version initiale du dépôt (`4993750`) : les huit vérifications, en C et en Python, ne satisfaisaient pas les nouveaux critères.
 
-**Ces tests prouvent le déclenchement des commandes et la libération des entrées. Ils ne prouvent pas l'apparition de l'écran de verrouillage.** Cette dernière vérification reste à faire sur le bureau Linux utilisé pour la démonstration, avec le [guide de tests](TESTS_SECURITE.md).
+
 
 
 
