@@ -4,6 +4,8 @@
 import ctypes as ct
 from ctypes.util import find_library
 import os
+import select
+import signal
 import subprocess
 import sys
 
@@ -44,6 +46,8 @@ def charger_x11():
     declarer("XGrabKeyboard", ct.c_int, ct.c_void_p, ct.c_ulong,
              ct.c_int, ct.c_int, ct.c_int, ct.c_ulong)
     declarer("XNextEvent", ct.c_int, ct.c_void_p, ct.POINTER(XEvent))
+    declarer("XPending", ct.c_int, ct.c_void_p)
+    declarer("XConnectionNumber", ct.c_int, ct.c_void_p)
     for nom in ("XUngrabKeyboard", "XUngrabPointer"):
         declarer(nom, ct.c_int, ct.c_void_p, ct.c_ulong)
     declarer("XSync", ct.c_int, ct.c_void_p, ct.c_int)
@@ -92,9 +96,23 @@ def main():
     if not display:
         raise RuntimeError("Impossible de se connecter a X11.")
 
+    signal_recu = 0
+    anciens_signaux = {}
+    blocage_actif = False
+    verrouillage_ok = False
+
+    def demander_arret(numero, _cadre):
+        nonlocal signal_recu
+        if not signal_recu:
+            signal_recu = numero
+
     try:
+        for numero in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            anciens_signaux[numero] = signal.signal(numero, demander_arret)
         fenetre = x11.XDefaultRootWindow(display)
         touche_l = x11.XKeysymToKeycode(display, ord("l"))
+        if not touche_l:
+            raise RuntimeError("La touche L est indisponible dans cette disposition.")
         x11.XSelectInput(display, fenetre, 3)  # KeyPressMask | KeyReleaseMask
         repetition = ct.c_int()
         if (not x11.XkbSetDetectableAutoRepeat(display, 1, ct.byref(repetition))
@@ -109,11 +127,16 @@ def main():
             raise RuntimeError("Capture souris impossible.")
         if x11.XGrabKeyboard(display, fenetre, 0, 1, 1, 0) != 0:
             raise RuntimeError("Capture clavier impossible.")
+        blocage_actif = True
         print("Clavier et souris BLOQUES.", flush=True)
 
         evenement = XEvent()
         action_en_attente = False
-        while True:
+        while not signal_recu:
+            # Revenir a Python au plus toutes les 100 ms, meme sans frappe.
+            if not x11.XPending(display):
+                select.select([x11.XConnectionNumber(display)], [], [], 0.1)
+                continue
             x11.XNextEvent(display, ct.byref(evenement))
             touche = evenement.xkey
             if touche.keycode != touche_l:
@@ -123,16 +146,30 @@ def main():
             elif touche.type == 3 and action_en_attente:  # KeyRelease de L
                 break
     finally:
-        # Liberer aussi les entrees en cas d'erreur ou d'interruption Python.
-        x11.XUngrabKeyboard(display, 0)
-        x11.XUngrabPointer(display, 0)
-        x11.XSync(display, 0)
-        x11.XCloseDisplay(display)
+        try:
+            # Le verrouilleur Linux doit pouvoir recuperer les entrees.
+            x11.XUngrabKeyboard(display, 0)
+            x11.XUngrabPointer(display, 0)
+            x11.XSync(display, 0)
+            x11.XCloseDisplay(display)
+            if blocage_actif:
+                if signal_recu:
+                    print(f"Arret demande (signal {signal_recu}).", flush=True)
+                print("Clavier et souris LIBERES.\n"
+                      "Demande de verrouillage de secours...", flush=True)
+                verrouillage_ok = verrouiller_session()
+                if verrouillage_ok:
+                    print("Demande de verrouillage acceptee. "
+                          "Verifier l'ecran de verrouillage.", flush=True)
+                else:
+                    print("ECHEC : la session peut rester accessible.", file=sys.stderr)
+        finally:
+            for numero, ancien in anciens_signaux.items():
+                signal.signal(numero, ancien)
 
-    print("Clavier et souris LIBERES.\nVerrouillage de la session...", flush=True)
-    if not verrouiller_session():
-        print("Echec du verrouillage.", file=sys.stderr)
-    return 0
+    if not verrouillage_ok:
+        return 1
+    return 128 + signal_recu if signal_recu else 0
 
 
 if __name__ == "__main__":

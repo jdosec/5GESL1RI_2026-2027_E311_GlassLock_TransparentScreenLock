@@ -1,14 +1,39 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <unistd.h>
 #include <errno.h>
+#include <poll.h>
+#include <signal.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
 #include <X11/XKBlib.h>
+
+static volatile sig_atomic_t signal_recu = 0;
+
+/* Le gestionnaire note la demande. Le nettoyage se fait dans main(). */
+static void demander_arret(int numero) {
+    if (!signal_recu) signal_recu = numero;
+}
+
+static int installer_signaux(void) {
+    struct sigaction action = {0};
+    action.sa_handler = demander_arret;
+    sigemptyset(&action.sa_mask);
+    const int signaux[] = {SIGTERM, SIGINT, SIGHUP};
+    for (size_t i = 0; i < sizeof(signaux) / sizeof(signaux[0]); i++) {
+        if (sigaction(signaux[i], &action, NULL) < 0) {
+            perror("sigaction");
+            return 0;
+        }
+    }
+    return 1;
+}
 
 /* Recherche insensible a la casse : "X-Cinnamon", "XFCE", "KDE", etc. */
 static int contient(const char *texte, const char *mot) {
@@ -91,6 +116,11 @@ static int verrouiller_session(void) {
 
 
 int main(void) {
+    const char *session = getenv("XDG_SESSION_TYPE");
+    if (session && strcasecmp(session, "wayland") == 0) {
+        fprintf(stderr, "Ce programme necessite une session X11.\n");
+        return 1;
+    }
     Display *display = XOpenDisplay(NULL);
     if (display == NULL) {
         fprintf(stderr, "Impossible de se connecter a X11.\n");
@@ -99,6 +129,11 @@ int main(void) {
 
     Window fenetre = DefaultRootWindow(display);
     KeyCode touche_l = XKeysymToKeycode(display, XK_l);
+    if (touche_l == 0) {
+        fprintf(stderr, "La touche L est indisponible dans cette disposition.\n");
+        XCloseDisplay(display);
+        return 1;
+    }
 
     XSelectInput(display, fenetre, KeyPressMask | KeyReleaseMask);
 
@@ -112,6 +147,10 @@ int main(void) {
 
     XSync(display, False);
 
+    if (!installer_signaux()) {
+        XCloseDisplay(display);
+        return 1;
+    }
     printf("Programme actif. Ctrl + L pour verrouiller la session.\n");
 
     int touche_enfoncee = 0;
@@ -146,8 +185,20 @@ int main(void) {
     }
 	
 	printf("Clavier et souris BLOQUES.\n");
+    fflush(stdout);
 	
-    while (1) {
+    int erreur = 0;
+    while (!signal_recu) {
+        /* Attendre au plus 100 ms pour traiter aussi un arret sans frappe. */
+        if (XPending(display) == 0) {
+            struct pollfd entree = {ConnectionNumber(display), POLLIN, 0};
+            if (poll(&entree, 1, 100) < 0 && errno != EINTR) {
+                perror("poll");
+                erreur = 1;
+                break;
+            }
+            continue;
+        }
         XNextEvent(display, &evenement);
 
         // Detection de Ctrl + L
@@ -167,26 +218,27 @@ int main(void) {
 
             action_en_attente = 0;
 
-            // CTRL + L : liberer les peripheriques et verrouiller la session
-
-            XUngrabKeyboard(display, CurrentTime);
-            XUngrabPointer(display, CurrentTime);
-            XSync(display, False);
-
-            printf("Clavier et souris LIBERES.\n");
-
-            // Verrouiller la session Linux
-            printf("Verrouillage de la session...\n");
-
-            if (verrouiller_session() != 0) {
-                fprintf(stderr, "Echec du verrouillage.\n");
-            }
-            fflush(stdout);
-			break;
+            break;
         }
     }
 
+    /* Le verrouilleur Linux doit pouvoir recuperer le clavier et la souris. */
+    XUngrabKeyboard(display, CurrentTime);
+    XUngrabPointer(display, CurrentTime);
+    XSync(display, False);
     XCloseDisplay(display);
-    return 0;
+
+    if (signal_recu) {
+        printf("Arret demande (signal %d).\n", (int)signal_recu);
+    }
+    printf("Clavier et souris LIBERES.\nDemande de verrouillage de secours...\n");
+    fflush(stdout);
+    if (verrouiller_session() != 0) {
+        fprintf(stderr, "ECHEC : la session peut rester accessible.\n");
+        return 1;
+    }
+    printf("Demande de verrouillage acceptee. Verifier l'ecran de verrouillage.\n");
+    if (erreur) return 1;
+    return signal_recu ? 128 + (int)signal_recu : 0;
 }
 
