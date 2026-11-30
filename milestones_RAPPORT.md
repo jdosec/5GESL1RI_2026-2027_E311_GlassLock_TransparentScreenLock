@@ -31,11 +31,6 @@ L'objectif du projet est de bloquer temporairement le clavier et la souris tout 
 ## M5 — Validation finale
 - Tests sur Debian XFCE et Kali Linux, y compris avec des périphériques externes.
 - Rédaction du README et démonstration au professeur.
-- **Résultat :** fonctionnement accepté par le professeur, informé de la limitation concernant Wayland.
+- **Résultat :** fonctionnement accepté par le professeur (oralement), informé de la limitation concernant Wayland.
 - **Pomodoro :** non renseignés séparément.
 
-## Bilan
-
-La version finale répond aux fonctionnalités principales demandées. Le fonctionnement sous Wayland reste une limitation connue.
-
-Les semaines 4 à 10 totalisent 75 Pomodoro prévus et 52 réalisés (21 h 40), en incluant la semaine 5 interrompue pour cause de maladie. Les semaines 1 à 3 ne sont pas renseignées.
