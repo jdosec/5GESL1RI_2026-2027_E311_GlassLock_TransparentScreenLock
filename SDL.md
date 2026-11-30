@@ -1,4 +1,4 @@
-# Démarche de sécurité de GlassLock
+# Démarche de sécurité de GlassLock 
 
 GlassLock bloque temporairement le clavier et la souris sous Linux avec X11. Avec **Ctrl + L**, il libère les entrées et demande au système de verrouiller la session.
 
