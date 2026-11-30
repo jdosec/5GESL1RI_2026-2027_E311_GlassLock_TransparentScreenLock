@@ -1,5 +1,5 @@
 # GlassLock
-
+ 
 GlassLock bloque temporairement le clavier et la souris, puis demande le verrouillage de la session Linux. Il existe en C et en Python.
 
 Pour comprendre la sécurité du projet, commencer par [le dossier SDL](SDL.md). Il explique simplement les risques, les corrections et les limites.
