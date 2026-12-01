@@ -75,3 +75,72 @@ Durée d'un Pomodoro : 25 minutes.
 - **Temps réalisé :** 23 h 20.
 - **Écart :** 11 h 15.
 
+## Changelog
+
+| Période | Modifications |
+|---|---|
+| Semaine 4 | Suppression du timer et expérimentation du masquage du curseur. |
+| Semaine 6 | Fonctionnement sans sudo, ajout de Ctrl + L et détection de l'environnement graphique. |
+| Semaine 7 à 9 | Suppression d'Échap et d'alarm(30), amélioration de la stabilité et ajout de journaux de débogage. |
+| Semaine 10 | Blocage immédiat au lancement et développement de la version Python. |
+| Semaine 11 | Tests finaux, documentation et validation par le client. |
+
+## User Stories
+
+- En tant qu'utilisateur, je veux bloquer mon clavier et ma souris tout en laissant mon écran visible.
+- En tant qu'utilisateur, je veux utiliser Ctrl + L (modifiable) pour libérer les périphériques et verrouiller ma session.
+- En tant qu'utilisateur, je veux pouvoir exécuter le programme sans droits administrateur.
+- En tant qu'utilisateur, je veux pouvoir modifier le raccourci clavier.
+- En tant qu'utilisateur, je veux pouvoir utiliser le programme sur différents environnements graphiques sous X11.
+- En tant que client, je veux disposer d'une version en C.
+
+## Use Cases
+
+| ID | Cas d'utilisation | Résultat attendu |
+|---|---|---|
+| UC01 | Lancer le programme | Blocage immédiat du clavier et de la souris. |
+| UC02 | Appuyer sur Ctrl + L (modifiable) | Libération des périphériques et demande de verrouillage de la session. |
+| UC03 | Connecter un clavier externe pendant le blocage | Le blocage reste actif. |
+| UC04 | Exécuter le programme sans sudo | Fonctionnement normal sous X11. |
+| UC05 | Modifier le raccourci dans le code | Utilisation du nouveau raccourci. |
+| UC06 | Échec de la capture des périphériques | Libération des ressources et arrêt du programme. |
+
+flowchart TD
+    A[Lancement du programme] --> B[Connexion à X11]
+    B --> C[Capture du clavier et de la souris]
+    C --> D{Capture réussie ?}
+    D -->|Non| E[Libération des ressources]
+    E --> K[Fin du programme]
+    D -->|Oui| F[Périphériques bloqués]
+    F --> G{Ctrl + L détecté ?}
+    G -->|Non| F
+    G -->|Oui| H[Attente du relâchement de L]
+    H --> I[Libération des périphériques]
+    I --> J[Demande de verrouillage de la session]
+    J --> K
+	
+## PDCA
+
+### Plan — Planifier
+- Analyser les besoins du client.
+- Rechercher les solutions techniques sous Linux.
+- Prévoir les tâches et les Pomodoro nécessaires.
+
+### Do — Réaliser
+- Développer un prototype en C sous X11.
+- Implémenter le blocage des périphériques et le verrouillage.
+- Développer une version Python.
+
+### Check — Vérifier
+- Tester sur plusieurs distributions Linux.
+- Vérifier le fonctionnement avec des périphériques externes.
+- Identifier les limitations concernant Wayland.
+- Comparer les Pomodoro prévus et réalisés.
+- Présenter le programme au client.
+
+### Act — Améliorer
+- Corriger les dysfonctionnements identifiés.
+- Simplifier le fonctionnement du programme.
+- Adapter le programme aux demandes du client.
+- Documenter les limitations techniques.
+- Finaliser la version 1.0	
